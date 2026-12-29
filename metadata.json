@@ -1,0 +1,6 @@
+{
+  "name": "PORA",
+  "description": "PORA (পড়া) — Digital Textbook Library of Bangladesh for Classes 1-10 (2027). Learn. Read. Grow.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
