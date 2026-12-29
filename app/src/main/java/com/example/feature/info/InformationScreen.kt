@@ -33,6 +33,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,8 +45,6 @@ import com.example.core.design.poraStrings
 import com.example.data.repository.TextbookRepository
 import com.example.domain.model.AppLanguage
 import com.example.ui.theme.EmeraldPrimary
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -56,6 +55,7 @@ fun InformationScreen(
 ) {
     val strings = poraStrings()
     val notifications by textbookRepo.notificationsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+    val coroutineScope = rememberCoroutineScope()
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -130,7 +130,7 @@ fun InformationScreen(
                     }
                     TextButton(
                         onClick = {
-                            CoroutineScope(Dispatchers.IO).launch {
+                            coroutineScope.launch {
                                 textbookRepo.markAllNotificationsRead()
                             }
                         },

@@ -39,8 +39,9 @@ class DownloadWorker(
         val tempPartFile = File(offlineDir, "$bookId.pdf.part")
         val finalPdfFile = File(offlineDir, "$bookId.pdf")
 
-        // Check available internal storage before writing
-        if (offlineDir.usableSpace < 5L * 1024L * 1024L) {
+        // Check available internal storage before writing using StatFs
+        val availableBytes = android.os.StatFs(offlineDir.absolutePath).availableBytes
+        if (availableBytes < 5L * 1024L * 1024L) {
             dao.upsertDownload(
                 DownloadedBookEntity(
                     bookId = bookId,

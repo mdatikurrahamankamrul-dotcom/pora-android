@@ -1,4 +1,4 @@
-name: PORA Android Debug APK Build
+name: PORA Android CI & Debug APK
 
 on:
   push:
@@ -12,8 +12,8 @@ on:
   workflow_dispatch:
 
 jobs:
-  build:
-    name: Test, Lint & Build Debug APK
+  quality-and-build:
+    name: Validate SDK, Test, Lint & Build APK
     runs-on: ubuntu-latest
 
     steps:
@@ -27,19 +27,27 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: 'platform-tools'
 
-      - name: Accept Android SDK licenses & install API 37 components
+      - name: Verify Android SDK & install API 37 components
         run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" || true
+          sdkmanager "platform-tools" "build-tools;37.0.0" || true
+          sdkmanager "platforms;android-37.0" || sdkmanager "platforms;android-37" || true
+          sdkmanager --list_installed
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Prepare Gradle wrapper and debug keystore
+      - name: Verify Gradle Wrapper, JDK & Debug Keystore
         run: |
           chmod +x ./gradlew
+          java -version
+          ./gradlew --version
           if [ ! -f debug.keystore ]; then
             if [ -f debug.keystore.base64 ]; then
               base64 -d debug.keystore.base64 > debug.keystore
@@ -51,7 +59,18 @@ jobs:
             fi
           fi
 
-      - name: Run unit tests
+      - name: Security & Secret Hygiene Check
+        run: |
+          if grep -rnE 'AIza[0-9A-Za-z_-]{35}' app/src/; then
+            echo "ERROR: Hardcoded Google API key detected in source code."
+            exit 1
+          fi
+          echo "No hardcoded API keys detected."
+
+      - name: Verify Kotlin & Compose Compilation (Debug & Release)
+        run: ./gradlew :app:compileDebugKotlin :app:compileReleaseKotlin --no-daemon
+
+      - name: Run Unit & Robolectric UI Tests
         run: ./gradlew :app:testDebugUnitTest --no-daemon
 
       - name: Run Android Lint
@@ -60,9 +79,10 @@ jobs:
       - name: Build Debug APK
         run: ./gradlew :app:assembleDebug --no-daemon
 
-      - name: Verify APK output
+      - name: Verify Debug APK Output
         run: |
           test -f app/build/outputs/apk/debug/app-debug.apk
+          test -s app/build/outputs/apk/debug/app-debug.apk
           ls -lh app/build/outputs/apk/debug/app-debug.apk
 
       - name: Upload PORA Debug APK
@@ -77,9 +97,10 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: pora-reports
+          name: pora-quality-reports
           path: |
             app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
             app/build/reports/tests/testDebugUnitTest/
           if-no-files-found: ignore
           retention-days: 14

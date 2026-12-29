@@ -33,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -206,7 +207,12 @@ fun LanguagePillSwitch(
                         .clip(RoundedCornerShape(50))
                         .background(if (selected) SoftGold else Color.Transparent)
                         .clickable { onSelectLanguage(lang) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
+                        .padding(horizontal = 10.dp, vertical = 6.dp)
+                        .then(
+                            Modifier.testTag(
+                                if (lang == AppLanguage.BENGALI) "lang_bn_pill" else "lang_en_pill",
+                            ),
+                        ),
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(

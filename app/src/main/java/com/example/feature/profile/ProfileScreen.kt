@@ -72,6 +72,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.design.poraStrings
 import com.example.core.design.toBengaliDigits
+import com.example.data.remote.BackendNetworkFactory
 import com.example.domain.model.AppLanguage
 import com.example.domain.model.EducationCategory
 import com.example.domain.model.ThemeMode
@@ -526,22 +527,45 @@ fun ProfileScreen(
 
     if (showBackendDialog) {
         var urlInput by remember { mutableStateOf(state.profile.backendBaseUrl) }
+        var urlError by remember { mutableStateOf<String?>(null) }
         AlertDialog(
             onDismissRequest = { showBackendDialog = false },
             title = { Text(strings.backendApiConfigTitle) },
             text = {
-                OutlinedTextField(
-                    value = urlInput,
-                    onValueChange = { urlInput = it },
-                    placeholder = { Text(strings.backendApiConfigHint) },
-                    singleLine = true,
-                )
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    OutlinedTextField(
+                        value = urlInput,
+                        onValueChange = {
+                            urlInput = it
+                            urlError = null
+                        },
+                        placeholder = { Text(strings.backendApiConfigHint) },
+                        isError = urlError != null,
+                        singleLine = true,
+                    )
+                    if (urlError != null) {
+                        Text(
+                            text = urlError!!,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
             },
             confirmButton = {
                 Button(
                     onClick = {
-                        viewModel.setBackendBaseUrl(urlInput)
-                        showBackendDialog = false
+                        val trimmed = urlInput.trim()
+                        if (trimmed.isEmpty() || BackendNetworkFactory.isValidHttpsUrl(trimmed)) {
+                            viewModel.setBackendBaseUrl(trimmed)
+                            showBackendDialog = false
+                        } else {
+                            urlError = if (strings.language == AppLanguage.BENGALI) {
+                                "অবশ্যই https:// দিয়ে শুরু সঠিক ঠিকানা দিন"
+                            } else {
+                                "Must be a valid https:// URL or left empty"
+                            }
+                        }
                     },
                 ) {
                     Text(strings.save)
